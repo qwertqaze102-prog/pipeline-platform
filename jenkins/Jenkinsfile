@@ -1,0 +1,23 @@
+pipeline {
+  agent any
+  options { timestamps() }
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+    stage('Test') {
+      steps {
+        sh '''
+          if [ -f requirements.txt ]; then pip install -r requirements.txt pytest; fi
+          if [ -d tests ]; then pytest -q; else echo no tests; fi
+        '''
+      }
+    }
+    stage('Build') {
+      when { expression { fileExists('Dockerfile') } }
+      steps { sh 'docker build -t ${JOB_NAME}:${GIT_COMMIT} .' }
+    }
+    stage('Deploy staging') {
+      when { branch 'main' }
+      steps { sh 'echo Deploying ${GIT_COMMIT} to staging' }
+    }
+  }
+}
