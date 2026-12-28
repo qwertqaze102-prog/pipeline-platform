@@ -1,4 +1,5 @@
 name: container-service
+
 on:
   workflow_call:
     inputs:
@@ -9,21 +10,25 @@ on:
         required: false
         type: string
         default: '3.12'
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ inputs.python-version }}
-      - run: |
+      - name: Install and test
+        run: |
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -d tests ]; then pip install pytest && pytest -q; else echo no tests; fi
+          if [ -d tests ]; then pip install pytest && python -m pytest -q; else echo "no tests"; fi
+
   build:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          if [ -f Dockerfile ]; then docker build -t ${{ inputs.image-name }}:${{ github.sha }} .; fi
+      - uses: actions/checkout@v7
+      - name: Build container image
+        run: |
+          if [ -f Dockerfile ]; then docker build -t "${{ inputs.image-name }}:${{ github.sha }}" .; fi

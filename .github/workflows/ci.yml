@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test-sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: pip install pytest pyyaml
+      - name: Validate YAML templates
+        run: |
+          python -c "
+          import pathlib, yaml
+          for p in ['.github/workflows/container-service.yml', '.github/workflows/ci.yml', 'gitlab-ci/templates/container.yml']:
+              data = list(yaml.safe_load_all(pathlib.Path(p).read_text(encoding='utf-8')))
+              assert data, f'empty yaml: {p}'
+              print('YAML OK:', p)
+          "
+      - name: Test sample service
+        working-directory: examples/service-sample
+        run: |
+          python -m py_compile app.py tests/test_app.py
+          python -m pytest -q
+      - name: Build sample container image
+        run: docker build -t service-sample:ci examples/service-sample
