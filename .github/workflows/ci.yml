@@ -24,6 +24,9 @@ jobs:
               assert data, f'empty yaml: {p}'
               print('YAML OK:', p)
           "
+      - name: Lint sample Dockerfile (hadolint)
+        run: |
+          docker run --rm -i hadolint/hadolint:v2.18.0 < examples/service-sample/Dockerfile
       - name: Test sample service
         working-directory: examples/service-sample
         run: |
